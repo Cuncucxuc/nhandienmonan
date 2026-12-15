@@ -1,0 +1,80 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    // Hồ sơ người dùng & các bộ sưu tập cá nhân (Yêu thích, Tủ lạnh, Đi chợ)
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId)
+        && request.resource.data.uid == userId
+        && (
+          request.resource.data.role == 'user'
+          || (
+            request.resource.data.role == 'admin'
+            && request.auth.token.email != null
+            && request.auth.token.email.lower().matches('.*admin.*')
+          )
+        );
+      allow update: if isAdmin()
+        || (
+          isOwner(userId)
+          && request.resource.data.uid == userId
+          && request.resource.data.role == resource.data.role
+        );
+      allow delete: if isOwner(userId) || isAdmin();
+
+      match /favorites/{recipeId} {
+        allow read, write: if isOwner(userId) || isAdmin();
+      }
+
+      match /pantry_items/{itemId} {
+        allow read, write: if isOwner(userId) || isAdmin();
+      }
+
+      match /shopping_list/{itemId} {
+        allow read, write: if isOwner(userId) || isAdmin();
+      }
+    }
+
+    // Kho công thức hệ thống (công khai để đọc; cho phép nạp dữ liệu mẫu lần đầu; Admin toàn quyền CRUD)
+    match /recipes/{recipeId} {
+      allow read: if true;
+      allow create: if isAdmin()
+        || (
+          isSignedIn()
+          && recipeId.matches('^rec_[0-9]+$')
+          && !exists(/databases/$(database)/documents/recipes/$(recipeId))
+        );
+      allow update, delete: if isAdmin();
+    }
+
+    // Lịch sử quét ảnh nguyên liệu AI
+    match /scan_history/{sessionId} {
+      allow read: if isSignedIn()
+        && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn()
+        && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if isSignedIn()
+        && (resource.data.userId == request.auth.uid || isAdmin());
+    }
+
+    // Mặc định từ chối mọi đường dẫn khác
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  },
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "monanai",
+          "appId": "1:632565142353:android:b8a68616edbe1c1f013970",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "monanai",
+          "configurations": {
+            "android": "1:632565142353:android:b8a68616edbe1c1f013970",
+            "ios": "1:632565142353:ios:f6dd0c144687d0a6013970",
+            "web": "1:632565142353:web:a879198f318b5eca013970",
+            "windows": "1:632565142353:web:f960aab809787c3e013970"
+          }
+        }
+      }
+    }
+  }
+}
